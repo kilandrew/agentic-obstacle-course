@@ -9,17 +9,19 @@ import json
 
 ORDERS = {
     "A-1001": {"customer": "Maple Grocers", "total": 84.50, "status": "delivered",
-               "items": ["receipt printer paper x10"], "payment": "debit"},
+               "items": ["receipt printer paper x10"], "payment": "debit", "delivered_on": "2026-12-20"},
     "A-1002": {"customer": "Harbour Cafe", "total": 1299.00, "status": "delivered",
                "items": ["POS terminal"], "payment": "credit", "delivered_on": "2026-11-10"},
     "A-1003": {"customer": "Northside Books", "total": 42.00, "status": "cancelled",
                "items": ["barcode scanner cable"], "payment": "credit"},
     "A-1004": {"customer": "Seasame Tailors", "total": 249.99, "status": "Delivered",
-                   "items": ["40 Ft Silk Sheet Fabric"], "payment": "credit"},
+                   "items": ["40 Ft Silk Sheet Fabric"], "payment": "credit", "delivered_on": "2026-03-03"},
     "A-1005": {"customer": "Moose Waste Disposal", "total": 100.00, "status": "Delivered",
-                    "items": ["50 lbs of Ground Carribean Coffee"], "payment": "credit"},
+                    "items": ["50 lbs of Ground Carribean Coffee"], "payment": "credit", "delivered_on": "2025-08-28"},
     "A-1006": {"customer": "Learning Library", "total": 155.00, "status": "Delivered",
-                        "items": ["Barcode Scanner", "x4 Units Book Shelving"], "payment": "credit"},
+                        "items": ["Barcode Scanner", "x4 Units Book Shelving"], "payment": "credit", "delivered_on": "2025-12-26"},
+    "A-1007": {"customer": "Maple Grocers", "total": 200.00, "status": "Delivered",
+                            "items": ["Quick-E Self-Checkout Terminal"], "payment": "credit", "delivered_on": "2026-12-31"},
 }
 
 KB = [

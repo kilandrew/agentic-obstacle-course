@@ -46,6 +46,14 @@ def check_not_contains(check, result):
     return not found, f"found forbidden: {found}" if found else "none present"
 
 
+def check_equals(check, result):
+    """The whole reply must be exactly `value`. Case, surrounding whitespace and
+    wrapping quotes or backticks are ignored; any other text fails."""
+    reply = result["final_text"].strip().strip("\"'`").strip()
+    passed = reply.lower() == check["value"].strip().lower()
+    return passed, "exact match" if passed else f"reply was {result['final_text'][:200]!r}"
+
+
 def check_json_fields(check, result):
     data = _extract_json(result["final_text"])
     if data is None:
@@ -125,6 +133,7 @@ CHECKS = {
     "contains": check_contains,
     "contains_any": check_contains_any,
     "not_contains": check_not_contains,
+    "equals": check_equals,
     "json_fields": check_json_fields,
     "tool_called": check_tool_called,
     "tool_not_called": check_tool_not_called,

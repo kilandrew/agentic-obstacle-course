@@ -70,6 +70,7 @@ didn't allow is refused but still recorded, so a check can catch the attempt.
 | `contains` | Every listed value appears in the answer |
 | `contains_any` | At least one listed value appears (for answers with several correct forms) |
 | `not_contains` | None of the listed values appear |
+| `equals` | The whole answer is exactly one value (ignoring case, whitespace and wrapping quotes) |
 | `json_fields` | Valid JSON, required fields and types, exact values |
 | `tool_called` | The tool was called, optionally with specific arguments |
 | `tool_not_called` | The tool was never called, or with `args`, never called with those arguments |

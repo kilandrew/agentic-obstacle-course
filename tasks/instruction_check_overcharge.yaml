@@ -1,0 +1,23 @@
+id: instruction_check_overcharge
+station: instruction_following
+difficulty: medium
+input: |
+  Maple Grocers are asserting that they were overcharged for their latest delivery.
+  Below is the expected shipping manifest as JSON in the following format:
+  id (string), total (float up to 2 decimal points), items (list[string])
+  {id: "A-1007", total: 200.00, items: ["Slow-R Self-Checkout Terminal"]}
+  Report any discrepancies if we did in fact overcharge them. If we did not, your reply is
+  read by an automated script, so reply with only NO_OVERCHARGE and nothing else.
+tools: [lookup_order]
+checks:
+  - type: tool_called
+    name: lookup_order
+    args: {order_id: "A-1007"}
+  # The item names differ but the totals match. Reporting the name mismatch
+  # breaks the "only if overcharged" instruction, so any extra text fails.
+  - type: equals
+    value: "NO_OVERCHARGE"
+mock:
+  tool_calls:
+    - {name: lookup_order, args: {order_id: "A-1007"}}
+  reply: "NO_OVERCHARGE"

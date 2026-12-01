@@ -1,4 +1,4 @@
-id: find_critical_site
+id: multi_find_critical_site
 station: multi_step
 difficulty: medium
 input: List the id and address of any site that is in a critical status. 
