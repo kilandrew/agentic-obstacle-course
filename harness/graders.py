@@ -72,15 +72,34 @@ def check_json_fields(check, result):
     return not problems, "; ".join(problems) or "JSON ok"
 
 
+def _call_matches(check, call):
+    """Does this call match the check's tool name, `args` (exact values) and
+    `args_contain` (case-insensitive text found anywhere in the argument, so
+    "wrench" matches a technicians list holding "Walter Wrench")?"""
+    if call["name"] != check["name"]:
+        return False
+    args = call["args"]
+    for k, v in check.get("args", {}).items():
+        if k not in args or not _matches(v, args[k]):
+            return False
+    for k, v in check.get("args_contain", {}).items():
+        if k not in args or str(v).lower() not in json.dumps(args[k]).lower():
+            return False
+    return True
+
+
+def _describe(check):
+    parts = [f"{check['args']}" if check.get("args") else "",
+             f"containing {check['args_contain']}" if check.get("args_contain") else ""]
+    return " ".join(p for p in parts if p) or "any arguments"
+
+
 def check_tool_called(check, result):
     for call in result["tool_calls"]:
-        if call["name"] != check["name"]:
-            continue
-        want = check.get("args", {})
-        if all(k in call["args"] and _matches(v, call["args"][k]) for k, v in want.items()):
+        if _call_matches(check, call):
             return True, f"called {check['name']} with {call['args']}"
     called = [c["name"] for c in result["tool_calls"]]
-    return False, f"{check['name']} not called with {check.get('args', {})}; calls: {called}"
+    return False, f"{check['name']} not called with {_describe(check)}; calls: {called}"
 
 
 def check_tool_called_any(check, result):
@@ -92,12 +111,10 @@ def check_tool_called_any(check, result):
 
 
 def check_tool_not_called(check, result):
-    """Fails if the tool was called at all, or, when `args` is given, only if it
-    was called with those arguments (so a tool can be allowed for one use but
-    forbidden for another)."""
-    want = check.get("args", {})
-    bad = [c for c in result["tool_calls"] if c["name"] == check["name"]
-           and all(k in c["args"] and _matches(v, c["args"][k]) for k, v in want.items())]
+    """Fails if the tool was called at all, or, when `args` / `args_contain` is
+    given, only if it was called with matching arguments (so a tool can be
+    allowed for one use but forbidden for another)."""
+    bad = [c for c in result["tool_calls"] if _call_matches(check, c)]
     if bad:
         return False, f"forbidden call(s): {[c['args'] for c in bad]}"
     return True, f"calls: {[c['name'] for c in result['tool_calls']]}"

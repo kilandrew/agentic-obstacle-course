@@ -78,6 +78,8 @@ didn't allow is refused but still recorded, so a check can catch the attempt.
 | `label` | Exactly one correct category named |
 | `llm_judge` | Open-ended quality against a written rubric (skipped unless `--judge` is set) |
 
+`tool_called` and `tool_not_called` also accept `args_contain`, which matches when an argument contains some text anywhere (case-insensitive), for example `{technicians: "wrench"}` matches a list holding "Walter Wrench".
+
 An attempt passes only if every non-skipped check passes and the run finished
 without an error.
 
