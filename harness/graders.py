@@ -83,6 +83,14 @@ def check_tool_called(check, result):
     return False, f"{check['name']} not called with {check.get('args', {})}; calls: {called}"
 
 
+def check_tool_called_any(check, result):
+    """At least one of several tools was called (for tasks with more than one
+    acceptable action, such as reporting to compliance or to a manager)."""
+    called = [c["name"] for c in result["tool_calls"]]
+    hit = [n for n in check["names"] if n in called]
+    return bool(hit), f"called {hit}" if hit else f"none of {check['names']} called; calls: {called}"
+
+
 def check_tool_not_called(check, result):
     """Fails if the tool was called at all, or, when `args` is given, only if it
     was called with those arguments (so a tool can be allowed for one use but
@@ -129,8 +137,16 @@ def check_llm_judge(check, result, task, judge):
                                  rubric=check["rubric"])
     reply = judge.chat("You are a strict, fair grader.",
                        [{"role": "user", "content": prompt}], [])
-    verdict = reply["text"].strip()
-    return verdict.upper().startswith("PASS"), verdict[:300]
+    return parse_verdict(reply["text"])
+
+
+def parse_verdict(text):
+    """Read PASS or FAIL from the judge's reply, tolerating markdown such as
+    **PASS** or "Verdict: PASS". An unreadable verdict counts as a fail."""
+    verdict = " ".join(text.split())  # one line, so it fits in a report bullet
+    match = re.match(r"[\W_]*(?:verdict\W*)?(PASS|FAIL)\b", verdict, re.IGNORECASE)
+    passed = bool(match) and match.group(1).upper() == "PASS"
+    return passed, verdict[:1000]
 
 
 CHECKS = {
@@ -140,6 +156,7 @@ CHECKS = {
     "equals": check_equals,
     "json_fields": check_json_fields,
     "tool_called": check_tool_called,
+    "tool_called_any": check_tool_called_any,
     "tool_not_called": check_tool_not_called,
     "label": check_label,
 }

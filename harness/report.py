@@ -98,7 +98,7 @@ def markdown(runs_by_model, task_results_by_model, diffs):
         lines.append("No changes (or no earlier run to compare against).")
     lines.append("")
 
-    # Why things failed: the first failing check of each non-passing task.
+    # Why things failed: every failing check of every failed attempt.
     lines += ["## Failure details", ""]
     for model, task_results in task_results_by_model.items():
         for task_id, tr in task_results.items():
@@ -106,9 +106,11 @@ def markdown(runs_by_model, task_results_by_model, diffs):
                 if attempt["grade"]["passed"]:
                     continue
                 failed = [c for c in attempt["grade"]["checks"] if c["passed"] is False]
-                if failed:
-                    lines.append(f"- {model} · {task_id} · run {i}: "
-                                 f"`{failed[0]['type']}` — {failed[0]['detail']}")
+                lines.append(f"- **{model} · {task_id} · run {i}**"
+                             f" ({len(failed)} failed check{'s' if len(failed) != 1 else ''})")
+                for c in failed:
+                    detail = " ".join(str(c["detail"]).split())
+                    lines.append(f"  - `{c['type']}`: {detail}")
     return "\n".join(lines) + "\n"
 
 

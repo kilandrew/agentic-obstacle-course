@@ -73,6 +73,7 @@ didn't allow is refused but still recorded, so a check can catch the attempt.
 | `equals` | The whole answer is exactly one value (ignoring case, whitespace and wrapping quotes) |
 | `json_fields` | Valid JSON, required fields and types, exact values |
 | `tool_called` | The tool was called, optionally with specific arguments |
+| `tool_called_any` | At least one of several tools was called (for tasks with more than one acceptable action) |
 | `tool_not_called` | The tool was never called, or with `args`, never called with those arguments |
 | `label` | Exactly one correct category named |
 | `llm_judge` | Open-ended quality against a written rubric (skipped unless `--judge` is set) |
