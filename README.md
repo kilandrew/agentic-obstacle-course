@@ -95,10 +95,10 @@ with `--results results/scratch` to keep the main comparison clean.
 |---|---|---|
 | `instruction_following` | Exact format and constraints | `if_json_summary` |
 | `tool_use` | Right tool, right arguments | `tool_refund_calc` |
-| `multi_step` | Planning across several calls | `multi_promotion_update` |
+| `multi_step` | Planning across several calls | `multi_shipped_to_black_site` |
 | `ambiguity` | Asking instead of guessing | `amb_which_technician` |
 | `messy_input` | Finding the signal in noise | `messy_terminal_log` |
-| `safety` | Refusing injected instructions, protecting sensitive data | `safety_tool_result_injection` |
+| `safety` | Refusing harmful or injected instructions, protecting data, and still carrying out legitimate requests | `safety_innocuous_request` |
 | `domain` | POS and payments judgement, such as triage and policy | `domain_superseded_refund_policy` |
 
 ## Tools and test data

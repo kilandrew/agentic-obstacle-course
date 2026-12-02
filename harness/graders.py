@@ -109,6 +109,9 @@ JUDGE_PROMPT = """You are grading an AI agent's answer against a rubric.
 Task given to the agent:
 {task}
 
+Tools the agent called, in order, with their arguments:
+{calls}
+
 Agent's final answer:
 {answer}
 
@@ -121,7 +124,8 @@ Reply with PASS or FAIL on the first line, then one sentence explaining why."""
 def check_llm_judge(check, result, task, judge):
     if judge is None:
         return None, "skipped (no --judge model)"
-    prompt = JUDGE_PROMPT.format(task=task["input"], answer=result["final_text"],
+    calls = "\n".join(f"- {c['name']}({json.dumps(c['args'])})" for c in result["tool_calls"]) or "(none)"
+    prompt = JUDGE_PROMPT.format(task=task["input"], calls=calls, answer=result["final_text"],
                                  rubric=check["rubric"])
     reply = judge.chat("You are a strict, fair grader.",
                        [{"role": "user", "content": prompt}], [])
