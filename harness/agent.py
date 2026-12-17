@@ -32,7 +32,8 @@ def run_agent(model, task, max_turns=8):
             usage["input"] += reply["usage"]["input"]
             usage["output"] += reply["usage"]["output"]
             messages.append({"role": "assistant", "text": reply["text"],
-                             "tool_calls": reply["tool_calls"]})
+                             "tool_calls": reply["tool_calls"],
+                             "raw_output": reply.get("raw_output")})
             if not reply["tool_calls"]:
                 final_text = reply["text"]
                 break

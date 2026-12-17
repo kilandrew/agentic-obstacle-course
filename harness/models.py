@@ -42,7 +42,7 @@ class AnthropicModel:
     def __init__(self, model):
         self.name = f"anthropic:{model}"
         self.model = model
-        self.key = os.environ.get("ANTHROPIC_API_KEY")
+        self.key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
         if not self.key:
             raise ModelError("Set ANTHROPIC_API_KEY to use Anthropic models.")
 
@@ -99,58 +99,71 @@ class AnthropicModel:
 
 
 class OpenAIModel:
+    """OpenAI through the Responses API.
+
+    Newer reasoning models only allow function tools here, not in Chat
+    Completions. Each reply's raw output items (including reasoning) are
+    kept and sent back on the next turn, as OpenAI recommends.
+    """
+
     def __init__(self, model):
         self.name = f"openai:{model}"
         self.model = model
-        self.key = os.environ.get("OPENAI_API_KEY")
+        self.key = (os.environ.get("OPENAI_API_KEY") or "").strip()
         if not self.key:
             raise ModelError("Set OPENAI_API_KEY to use OpenAI models.")
 
-    def _convert(self, system, messages):
-        out = [{"role": "system", "content": system}]
+    def _convert(self, messages):
+        items = []
         for m in messages:
             if m["role"] == "user":
-                out.append({"role": "user", "content": m["content"]})
+                items.append({"role": "user", "content": m["content"]})
             elif m["role"] == "assistant":
-                msg = {"role": "assistant", "content": m.get("text") or None}
-                if m.get("tool_calls"):
-                    msg["tool_calls"] = [
-                        {"id": tc["id"], "type": "function",
-                         "function": {"name": tc["name"],
-                                      "arguments": json.dumps(tc["args"])}}
-                        for tc in m["tool_calls"]]
-                out.append(msg)
+                if m.get("raw_output"):
+                    items.extend(m["raw_output"])  # replay reasoning + calls as returned
+                    continue
+                if m.get("text"):
+                    items.append({"role": "assistant", "content": m["text"]})
+                for tc in m.get("tool_calls", []):
+                    items.append({"type": "function_call", "call_id": tc["id"],
+                                  "name": tc["name"], "arguments": json.dumps(tc["args"])})
             elif m["role"] == "tool":
-                out.append({"role": "tool", "tool_call_id": m["id"],
-                            "content": m["content"]})
-        return out
+                items.append({"type": "function_call_output", "call_id": m["id"],
+                              "output": m["content"]})
+        return items
 
     def chat(self, system, messages, tools):
-        body = {"model": self.model, "messages": self._convert(system, messages)}
+        body = {"model": self.model, "instructions": system,
+                "input": self._convert(messages)}
         if tools:
-            body["tools"] = [{"type": "function",
-                              "function": {"name": t["name"],
-                                           "description": t["description"],
-                                           "parameters": t["parameters"]}}
+            # strict=False: our schemas have optional fields, which strict mode rejects.
+            body["tools"] = [{"type": "function", "name": t["name"],
+                              "description": t["description"],
+                              "parameters": t["parameters"], "strict": False}
                              for t in tools]
         data = _post(
-            "https://api.openai.com/v1/chat/completions",
+            "https://api.openai.com/v1/responses",
             {"Authorization": f"Bearer {self.key}",
              "content-type": "application/json"},
             body,
         )
-        msg = data["choices"][0]["message"]
-        calls = []
-        for tc in msg.get("tool_calls") or []:
-            try:
-                args = json.loads(tc["function"]["arguments"] or "{}")
-            except json.JSONDecodeError:
-                args = {"_unparseable": tc["function"]["arguments"]}
-            calls.append({"id": tc["id"], "name": tc["function"]["name"], "args": args})
+        output = data.get("output", [])
+        text, calls = [], []
+        for item in output:
+            if item.get("type") == "message":
+                for part in item.get("content", []):
+                    if part.get("type") == "output_text":
+                        text.append(part.get("text", ""))
+            elif item.get("type") == "function_call":
+                try:
+                    args = json.loads(item.get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {"_unparseable": item.get("arguments")}
+                calls.append({"id": item["call_id"], "name": item["name"], "args": args})
         usage = data.get("usage", {})
-        return {"text": msg.get("content") or "", "tool_calls": calls,
-                "usage": {"input": usage.get("prompt_tokens", 0),
-                          "output": usage.get("completion_tokens", 0)}}
+        return {"text": "\n".join(text), "tool_calls": calls, "raw_output": output,
+                "usage": {"input": usage.get("input_tokens", 0),
+                          "output": usage.get("output_tokens", 0)}}
 
 
 class MockModel:
