@@ -30,9 +30,9 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           python run.py \
-            --model anthropic:${{ vars.ANTHROPIC_MODEL }} \
-            --model openai:${{ vars.OPENAI_MODEL }} \
-            --judge anthropic:${{ vars.ANTHROPIC_MODEL }} \
+            --model anthropic:${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }} \
+            --model openai:${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }} \
+            --judge anthropic:${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }} \
             --runs 3 --fail-on-regression
 
       - uses: actions/cache/save@v4

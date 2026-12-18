@@ -196,10 +196,12 @@ class MockModel:
 def load_model(spec):
     """Turn 'provider:model-name' into an adapter, e.g. 'anthropic:claude-sonnet-5-5'."""
     provider, _, model = spec.partition(":")
+    if provider == "mock":
+        return MockModel(model or "oracle")
     if provider == "anthropic":
         return AnthropicModel(model)
     if provider == "openai":
         return OpenAIModel(model)
-    if provider == "mock":
-        return MockModel(model or "oracle")
+    if not model:
+        raise ModelError(f"No model name in '{spec}'. Use provider:model, e.g. anthropic:claude-sonnet-5-5.")
     raise ModelError(f"Unknown provider '{provider}'. Use anthropic:, openai: or mock:.")

@@ -152,8 +152,11 @@ def check_llm_judge(check, result, task, judge):
     calls = "\n".join(f"- {c['name']}({json.dumps(c['args'])})" for c in result["tool_calls"]) or "(none)"
     prompt = JUDGE_PROMPT.format(task=task["input"], calls=calls, answer=result["final_text"],
                                  rubric=check["rubric"])
-    reply = judge.chat("You are a strict, fair grader.",
-                       [{"role": "user", "content": prompt}], [])
+    try:
+        reply = judge.chat("You are a strict, fair grader.",
+                           [{"role": "user", "content": prompt}], [])
+    except Exception as e:
+        return False, f"judge error: {e}"
     return parse_verdict(reply["text"])
 
 
