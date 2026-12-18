@@ -34,6 +34,10 @@ jobs:
             --model openai:${{ vars.OPENAI_MODEL || 'gpt-6.2-sol' }} \
             --judge anthropic:${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }} \
             --runs 3 --fail-on-regression
+      
+      - name: Show report on the run page
+        if: always()
+        run: cat $(ls -t results/*_report.md | head -1) >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/cache/save@v4
         if: always()
