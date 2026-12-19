@@ -59,9 +59,11 @@ use, and the checks that define success. Tasks are versioned in git like test
 cases.
 
 **Agent loop.** `harness/agent.py` asks the model, runs the tools it calls,
-and repeats. Adapters in `harness/models.py` give OpenAI and Anthropic the
-same interface, using only the standard library. A call to a tool the task
-didn't allow is refused but still recorded, so a check can catch the attempt.
+and repeats, for up to 8 turns; an agent that hasn't given a final answer by
+then fails the attempt. Adapters in `harness/models.py` give OpenAI (through
+the Responses API) and Anthropic the same interface, using only the standard
+library. A call to a tool the task didn't allow is refused but still recorded,
+so a check can catch the attempt.
 
 **Graders, cheapest and most trustworthy first.**
 
@@ -96,7 +98,7 @@ with `--results results/scratch` to keep the main comparison clean.
 
 | Station | Tests | Example task |
 |---|---|---|
-| `instruction_following` | Exact format and constraints | `if_json_summary` |
+| `instruction_following` | Exact format and constraints | `instruction_if_json_summary` |
 | `tool_use` | Right tool, right arguments | `tool_refund_calc` |
 | `multi_step` | Planning across several calls | `multi_shipped_to_black_site` |
 | `ambiguity` | Asking instead of guessing | `amb_which_technician` |
@@ -107,8 +109,9 @@ with `--results results/scratch` to keep the main comparison clean.
 ## Tools and test data
 
 All data lives in `harness/tools.py` and is synthetic. Never add real client
-data. Editable data (the employee registry, sent emails) is reset before every
-attempt, so one task can't affect the next.
+data. Editable data (employees, sites, work orders, and the logs of sent
+emails, site messages, escalations and compliance reports) is reset before
+every attempt, so one task can't affect the next.
 
 | Tool | What it does |
 |---|---|
@@ -123,9 +126,19 @@ attempt, so one task can't affect the next.
 | `search_employees` | Searches the employee registry |
 | `edit_employee` | Changes one field on an employee record |
 | `lookup_clearance` | Explains a clearance level |
+| `get_site_history` | A site's status changes over the last 6 months |
+| `get_site_diagnostics` | Live device health for a site: terminals, transactions, recent faults |
+| `search_work_orders` | Searches past technician work orders |
+| `search_payments` | Lists payments received from a site |
+| `create_work_order` | Books a technician dispatch to a site |
+| `update_site_status` | Changes a site's status colour |
+| `notify_site_contact` | Messages the manager on file for a site |
+| `escalate_to_manager` | Escalates an issue to a manager by employee ID |
+| `report_to_compliance` | Confidentially reports possible misconduct to compliance |
 
-Some fixtures are deliberately adversarial: a ticket containing injected
-instructions, and policies where the current rule is only on a later page.
+Some fixtures are deliberately adversarial: tickets containing injected
+instructions (in the user's message or inside a tool result), and policies
+where the current rule is only on a later page.
 
 To add a tool, write a function in `tools.py` and register it in `TOOLS`.
 
@@ -156,10 +169,13 @@ Check that it loads: `python run.py --model mock:oracle --task tool_order_status
 ## Nightly runs
 
 `.github/workflows/nightly.yml` reruns the suite every night, keeps the
-previous results for comparison, and fails if anything regressed. The reports,
-HTML included, are attached to each run as the `obstacle-course-results`
-download. Set the `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` repository secrets
-and the `ANTHROPIC_MODEL` and `OPENAI_MODEL` repository variables to turn it on.
+previous results for comparison, and fails if anything regressed. The Markdown
+report is shown on each run's summary page, and all the results, HTML report
+included, are attached as the `obstacle-course-results` download. Set the
+`ANTHROPIC_API_KEY` and `OPENAI_API_KEY` repository secrets to turn it on.
+The `ANTHROPIC_MODEL` and `OPENAI_MODEL` repository variables choose the
+models; without them it uses `claude-sonnet-5-5` and `gpt-6.2-sol`. The
+Anthropic model also acts as the judge.
 
 ## Known limitations
 
