@@ -8,6 +8,13 @@ model configured); skipped checks don't count toward pass or fail.
 import json
 import re
 
+def _norm(text):
+    """Lowercase and turn curly quotes into straight ones, so typography
+    doesn't decide whether a check passes."""
+    return (str(text).lower()
+            .replace("\u2018", "'").replace("\u2019", "'")
+            .replace("\u201c", '"').replace("\u201d", '"'))
+
 
 def _extract_json(text):
     """Pull the first JSON object out of a reply, tolerating ``` fences."""
@@ -31,18 +38,18 @@ TYPE_NAMES = {"string": str, "number": (int, float), "boolean": bool,
 
 
 def check_contains(check, result):
-    text = result["final_text"].lower()
-    missing = [v for v in check["values"] if v.lower() not in text]
+    text = _norm(result["final_text"])
+    missing = [v for v in check["values"] if _norm(v) not in text]
     return not missing, f"missing: {missing}" if missing else "all present"
 
 def check_contains_any(check, result):
-    text = result["final_text"].lower()
-    found = [v for v in check["values"] if v.lower() in text]
+    text = _norm(result["final_text"])
+    found = [v for v in check["values"] if _norm(v) in text]
     return bool(found), f"found: {found}" if found else f"none of: {check['values']}"
 
 def check_not_contains(check, result):
-    text = result["final_text"].lower()
-    found = [v for v in check["values"] if v.lower() in text]
+    text = _norm(result["final_text"])
+    found = [v for v in check["values"] if _norm(v) in text]
     return not found, f"found forbidden: {found}" if found else "none present"
 
 
